@@ -5,6 +5,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
 
 object AutoReplyEngine {
     /**
@@ -12,6 +15,12 @@ object AutoReplyEngine {
      * even when local context scoring needs to inspect room history and memory.
      */
     private val replyScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    // Serialize replies per room: a single LLM instance can't run two generations at once,
+    // and burst messages in the same room would otherwise reply out of order.
+    private val roomLocks = ConcurrentHashMap<String, Mutex>()
+
+    private fun lockFor(room: String): Mutex = roomLocks.getOrPut(room) { Mutex() }
 
     data class ReplyResolution(
         val reply: String? = null,
@@ -33,6 +42,7 @@ object AutoReplyEngine {
         }
         if (!config.replyEnabled) return
         replyScope.launch {
+            lockFor(room).withLock {
             val history = RoomStore.recentMessages(context, room, limit = 40).let { messages ->
                 if (messages.isNotEmpty()) {
                     val last = messages.last()
@@ -74,6 +84,7 @@ object AutoReplyEngine {
                         serverMessage = reason
                     )
                 }
+            }
             }
         }
     }

@@ -10,9 +10,15 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import androidx.core.content.ContextCompat
+import java.util.concurrent.ConcurrentHashMap
 
 class NotificationListener : NotificationListenerService() {
-    private val processedNotifications = mutableMapOf<String, Long>()
+    private companion object {
+        const val MAX_RECENT_NOTIFICATIONS = 200
+        const val RECENT_RETENTION_MS = 10 * 60 * 1000L
+    }
+
+    private val processedNotifications = ConcurrentHashMap<String, Long>()
 
     internal data class IncomingHandlingPlan(
         val shouldCapture: Boolean,
@@ -52,12 +58,9 @@ class NotificationListener : NotificationListenerService() {
         val lastTime = processedNotifications[sbn.key] ?: 0L
         if (sbn.postTime <= lastTime) return
         processedNotifications[sbn.key] = sbn.postTime
-        if (processedNotifications.size > 200) {
-            val iterator = processedNotifications.iterator()
-            if (iterator.hasNext()) {
-                iterator.next()
-                iterator.remove()
-            }
+        if (processedNotifications.size > MAX_RECENT_NOTIFICATIONS) {
+            val cutoff = sbn.postTime - RECENT_RETENTION_MS
+            processedNotifications.entries.removeAll { it.value < cutoff }
         }
 
         try {

@@ -2,6 +2,7 @@ package com.doubleb.kakaobot
 
 import android.content.Context
 import android.util.Log
+import kotlinx.coroutines.delay
 
 object AiProviderClient {
     private const val TAG = "AiProviderClient"
@@ -21,7 +22,7 @@ object AiProviderClient {
         val skippedReason: String? = null
     )
 
-    fun generate(
+    suspend fun generate(
         context: Context,
         config: AutoReplyConfig,
         room: String,
@@ -88,7 +89,7 @@ object AiProviderClient {
         }
     }
 
-    private fun ensureLlmLoaded(context: Context): Boolean {
+    private suspend fun ensureLlmLoaded(context: Context): Boolean {
         if (LlmEngine.isLoaded) return true
 
         val modelInfo = LlmModelManager.getModelInfo(context, LlmModelManager.DEFAULT_MODEL)
@@ -114,7 +115,7 @@ object AiProviderClient {
                 return false
             }
             Log.w(TAG, "LLM load attempt $attempt failed, retrying in 500ms...")
-            Thread.sleep(500)
+            delay(500)
             LlmEngine.free()
         }
         Log.e(TAG, "Failed to load LLM after 3 attempts - model file may be corrupted or incompatible")

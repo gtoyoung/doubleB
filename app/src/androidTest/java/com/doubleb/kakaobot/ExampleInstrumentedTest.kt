@@ -95,14 +95,16 @@ class ExampleInstrumentedTest {
         )
 
         val startedAt = System.currentTimeMillis()
-        val result = AiProviderClient.generate(
-            context = appContext,
-            config = config,
-            room = "테스트방",
-            sender = "영희",
-            message = "회의 몇 시에 시작이야?",
-            history = history
-        )
+        val result = runBlocking {
+            AiProviderClient.generate(
+                context = appContext,
+                config = config,
+                room = "테스트방",
+                sender = "영희",
+                message = "회의 몇 시에 시작이야?",
+                history = history
+            )
+        }
         val elapsedMs = System.currentTimeMillis() - startedAt
         val reply = result.reply.orEmpty()
 
@@ -136,14 +138,16 @@ class ExampleInstrumentedTest {
         }
 
         val startedAt = System.currentTimeMillis()
-        val result = AiProviderClient.generate(
-            context = appContext,
-            config = config,
-            room = "도훈",
-            sender = "도훈",
-            message = "잘자",
-            history = history
-        )
+        val result = runBlocking {
+            AiProviderClient.generate(
+                context = appContext,
+                config = config,
+                room = "도훈",
+                sender = "도훈",
+                message = "잘자",
+                history = history
+            )
+        }
         val elapsedMs = System.currentTimeMillis() - startedAt
 
         Log.i(tag, "LLM_SHORT_PROMPT=잘자")
@@ -174,14 +178,16 @@ class ExampleInstrumentedTest {
         }
 
         val startedAt = System.currentTimeMillis()
-        val result = AiProviderClient.generate(
-            context = appContext,
-            config = config,
-            room = "프로젝트방",
-            sender = "사용자",
-            message = "아녕하세요 프로젝트 언제까지 되나요?",
-            history = history
-        )
+        val result = runBlocking {
+            AiProviderClient.generate(
+                context = appContext,
+                config = config,
+                room = "프로젝트방",
+                sender = "사용자",
+                message = "아녕하세요 프로젝트 언제까지 되나요?",
+                history = history
+            )
+        }
         val elapsedMs = System.currentTimeMillis() - startedAt
 
         Log.i(tag, "LLM_DEADLINE_PROMPT=아녕하세요 프로젝트 언제까지 되나요?")
@@ -211,14 +217,16 @@ class ExampleInstrumentedTest {
         ensureDefaultModelReady(appContext)
 
         val startedAt = System.currentTimeMillis()
-        val result = AiProviderClient.generate(
-            context = appContext,
-            config = config,
-            room = "김민재",
-            sender = "김민재",
-            message = "너 모델이 뭐야?",
-            history = history
-        )
+        val result = runBlocking {
+            AiProviderClient.generate(
+                context = appContext,
+                config = config,
+                room = "김민재",
+                sender = "김민재",
+                message = "너 모델이 뭐야?",
+                history = history
+            )
+        }
         val elapsedMs = System.currentTimeMillis() - startedAt
 
         Log.i(tag, "LLM_QUESTION_PROMPT=너 모델이 뭐야?")
@@ -250,14 +258,16 @@ class ExampleInstrumentedTest {
                 add(RoomHistoryMessage("김민재", prompt, true, index.toLong() * 10 + 3))
             }
 
-            val result = AiProviderClient.generate(
-                context = appContext,
-                config = config,
-                room = "김민재",
-                sender = "김민재",
-                message = prompt,
-                history = history
-            )
+            val result = runBlocking {
+                AiProviderClient.generate(
+                    context = appContext,
+                    config = config,
+                    room = "김민재",
+                    sender = "김민재",
+                    message = prompt,
+                    history = history
+                )
+            }
 
             Log.i(tag, "LLM_REPEAT_PROMPT=$prompt")
             Log.i(tag, "LLM_REPEAT_REPLY=${result.reply}")
@@ -279,14 +289,16 @@ class ExampleInstrumentedTest {
             roomMemory = "방 메모: 이번 모임 장소는 2층 회의실이다. 이 사실을 우선해서 답해라."
         )
 
-        val result = AiProviderClient.generate(
-            context = appContext,
-            config = config,
-            room = "테스트방",
-            sender = "민수",
-            message = "이번 모임 어디서 해?",
-            history = emptyList()
-        )
+        val result = runBlocking {
+            AiProviderClient.generate(
+                context = appContext,
+                config = config,
+                room = "테스트방",
+                sender = "민수",
+                message = "이번 모임 어디서 해?",
+                history = emptyList()
+            )
+        }
 
         Log.i(tag, "LLM_ROOM_MEMORY_REPLY=${result.reply}")
         Log.i(tag, "LLM_ROOM_MEMORY_FAILURE=${result.failureReason}")
@@ -308,14 +320,16 @@ class ExampleInstrumentedTest {
             RoomHistoryMessage("나", "응, 2층 과학실이야.", false, 2L)
         )
 
-        val result = AiProviderClient.generate(
-            context = appContext,
-            config = config,
-            room = "테스트방",
-            sender = "민수",
-            message = "그럼 발표 장소 어디야?",
-            history = history
-        )
+        val result = runBlocking {
+            AiProviderClient.generate(
+                context = appContext,
+                config = config,
+                room = "테스트방",
+                sender = "민수",
+                message = "그럼 발표 장소 어디야?",
+                history = history
+            )
+        }
 
         Log.i(tag, "LLM_HISTORY_REPLY=${result.reply}")
         Log.i(tag, "LLM_HISTORY_FAILURE=${result.failureReason}")
@@ -337,22 +351,26 @@ class ExampleInstrumentedTest {
             roomMemory = ""
         )
 
-        val polite = AiProviderClient.generate(
-            context = appContext,
-            config = politeConfig,
-            room = "말투방",
-            sender = "민수",
-            message = "알겠어?",
-            history = emptyList()
-        )
-        val blunt = AiProviderClient.generate(
-            context = appContext,
-            config = bluntConfig,
-            room = "말투방",
-            sender = "민수",
-            message = "알겠어?",
-            history = emptyList()
-        )
+        val polite = runBlocking {
+            AiProviderClient.generate(
+                context = appContext,
+                config = politeConfig,
+                room = "말투방",
+                sender = "민수",
+                message = "알겠어?",
+                history = emptyList()
+            )
+        }
+        val blunt = runBlocking {
+            AiProviderClient.generate(
+                context = appContext,
+                config = bluntConfig,
+                room = "말투방",
+                sender = "민수",
+                message = "알겠어?",
+                history = emptyList()
+            )
+        }
 
         Log.i(tag, "LLM_PERSONA_POLITE=${polite.reply}")
         Log.i(tag, "LLM_PERSONA_BLUNT=${blunt.reply}")

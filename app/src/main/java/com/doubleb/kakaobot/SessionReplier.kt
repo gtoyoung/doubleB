@@ -1,5 +1,6 @@
 package com.doubleb.kakaobot
 
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -12,6 +13,29 @@ class SessionReplier(
     val isDebug: Boolean = false // 디버그 모드 여부
 ) {
     private val TAG = "BotEngine-Replier"
+
+    private data class SendResult(val success: Boolean, val reason: String? = null)
+
+    private fun sendWithRetry(pendingIntent: PendingIntent, intent: Intent, targetRoom: String): SendResult {
+        var lastError: String? = null
+        repeat(MAX_SEND_ATTEMPTS) { attempt ->
+            try {
+                pendingIntent.send(context, 0, intent)
+                return SendResult(success = true)
+            } catch (e: PendingIntent.CanceledException) {
+                // Cancelled PendingIntents won't recover via retry; bail out immediately.
+                Log.e(TAG, "PendingIntent canceled for $targetRoom (no retry)", e)
+                return SendResult(success = false, reason = "pendingIntent canceled")
+            } catch (e: Throwable) {
+                lastError = e.message ?: e::class.java.simpleName
+                Log.w(TAG, "Reply send attempt ${attempt + 1}/$MAX_SEND_ATTEMPTS failed for $targetRoom: $lastError")
+                if (attempt < MAX_SEND_ATTEMPTS - 1) {
+                    Thread.sleep(SEND_RETRY_BACKOFF_MS * (attempt + 1L))
+                }
+            }
+        }
+        return SendResult(success = false, reason = "send failed after $MAX_SEND_ATTEMPTS attempts: $lastError")
+    }
     private fun logOutgoing(targetRoom: String, message: String, success: Boolean, reason: String? = null) {
         val label = if (success) "OUT" else "OUT_FAIL"
         val base = "[$targetRoom] $message"
@@ -81,7 +105,11 @@ class SessionReplier(
                                 logOutgoing(targetRoom, message, false, "pendingIntent null")
                                 return false
                             }
-                            pendingIntent.send(context, 0, intent)
+                            val sendResult = sendWithRetry(pendingIntent, intent, targetRoom)
+                            if (!sendResult.success) {
+                                logOutgoing(targetRoom, message, false, sendResult.reason)
+                                return false
+                            }
                             Log.d(TAG, "Reply sent to $targetRoom: $message")
                             RoomStore.recordOutgoing(context, targetRoom, message)
                             logOutgoing(targetRoom, message, true, null)
@@ -134,5 +162,10 @@ class SessionReplier(
         intent.putExtra("log", line)
         intent.setPackage(context.packageName)
         context.sendBroadcast(intent)
+    }
+
+    private companion object {
+        const val MAX_SEND_ATTEMPTS = 3
+        const val SEND_RETRY_BACKOFF_MS = 200L
     }
 }
